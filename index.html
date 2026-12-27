@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HandTrack Studio — Large Mesh Edition</title>
+<style>
+:root{color-scheme:dark;--bg:#10141b;--panel:#1b222c;--line:#303b49;--text:#e8edf4;--muted:#9caaba;--accent:#68e2c4;--blue:#7fa9ff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}button,input,select{font:inherit}button,select{border:1px solid var(--line);background:#263140;color:var(--text);border-radius:8px;padding:9px 12px;cursor:pointer}button:hover,select:hover{border-color:var(--accent)}button:disabled{opacity:.45;cursor:not-allowed}button[aria-pressed="true"]{background:#214d43;color:var(--accent);border-color:var(--accent)}.primary{color:#08251e;background:var(--accent);border-color:var(--accent);font-weight:700}.header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 24px;border-bottom:1px solid var(--line)}h1{font-size:21px;letter-spacing:-.5px;margin:0;font-weight:700}.brand{display:flex;align-items:center;gap:12px}.logo{display:grid;place-items:center;width:38px;height:38px;background:#233a39;color:var(--accent);border-radius:10px;font-size:23px}.sub{color:var(--muted);font-size:12px}.pill{border:1px solid var(--line);border-radius:20px;padding:5px 10px;color:var(--muted);white-space:nowrap}.pill.live{color:var(--accent);border-color:#387b6e}.app{max-width:1700px;margin:auto;padding:18px 24px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px}.workspace,.panel{min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px;border-bottom:1px solid var(--line)}.toolbar .spacer{flex:1}.stage{position:relative;height:clamp(360px,67vh,800px);overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#203b46 0%,#101820 75%)}.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.stage video{display:none}.stage video.mirror{transform:scaleX(-1)}#bones,#gl{pointer-events:none}.stage:after{content:'';position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 45px #0003}.hud{position:absolute;top:14px;left:14px;display:flex;gap:5px;flex-direction:column;pointer-events:none;z-index:2}.hud span{background:#111a22cc;border:1px solid #ffffff21;border-radius:6px;padding:5px 9px;color:#e8edf4;font-size:12px}.hint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:#101a22e8;border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:var(--muted);font-size:12px;width:max-content;max-width:90%;text-align:center;z-index:2}.statusline{padding:10px 14px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;min-height:42px}.statusline.error{color:#ffb39c}.panel{padding:0 14px 12px}.section{padding:13px 0;border-bottom:1px solid var(--line)}.section:last-child{border-bottom:0}.section h2{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:0 0 9px}.drop{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;min-height:80px;border:1px dashed #526478;border-radius:9px;background:#151e28;cursor:pointer;text-align:center;padding:10px;overflow-wrap:anywhere}.drop:hover,.drop.over{border-color:var(--accent);background:#203a39}.drop strong{color:var(--accent)}.row{display:flex;align-items:center;gap:9px;margin-top:8px}.row>label:first-child{flex:1}.row select{max-width:180px;font-size:13px;padding:6px 8px}.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}.control{min-width:0}.control label{display:flex;justify-content:space-between;gap:5px;font-size:12px;color:#c7d1df}.control output{font-size:11px;color:var(--accent);font-variant-numeric:tabular-nums}input[type=range]{width:100%;margin:4px 0 0;accent-color:var(--accent)}input[type=checkbox]{accent-color:var(--accent);width:16px;height:16px;margin:0}input[type=color]{width:36px;height:26px;padding:0;border:1px solid var(--line);background:none;border-radius:4px}.check{display:flex;gap:6px;align-items:center;color:#c7d1df;font-size:12px;cursor:pointer}.checks{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:9px}.small{font-size:11px;color:var(--muted)}.footer{max-width:1700px;margin:auto;padding:0 24px 16px;color:var(--muted);font-size:12px}.section button{font-size:12px}.modelinfo{font-size:11px;color:var(--muted);margin-top:7px;overflow-wrap:anywhere}
+@media(max-width:950px){.app{grid-template-columns:1fr;padding:12px}.panel{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.stage{height:55vh}.header{padding:12px}.footer{padding:0 12px 12px}}@media(max-width:540px){.panel{display:block}.stage{height:55vh}.header .sub{display:none}.toolbar{gap:5px}.toolbar button{padding:7px 9px}.app{padding:8px}.header .pill{font-size:11px}}
+
+/* Compact lighting strip keeps the controls next to the rendered model. */
+.lighting{border-top:1px solid var(--line);padding:10px 14px 12px}
+.lighting summary{font-size:13px;font-weight:650;cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;color:var(--text)}
+.lighting summary::-webkit-details-marker{display:none}.lighting summary:after{content:'＋';color:var(--muted)}
+.lighting[open] summary:after{content:'−'}.lighttoolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:9px 0 8px}.lighttoolbar select,.lighttoolbar button{padding:5px 8px;font-size:12px}
+.lightgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 14px}
+.lighttoolbar .check{white-space:nowrap}.lighttoolbar #resetLighting{margin-left:auto}
+@media(min-width:951px){.workspace:has(.lighting[open]) .stage{height:clamp(340px,57vh,720px)}}
+@media(max-width:650px){.lightgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.lighttoolbar #resetLighting{margin-left:0}}
+</style></head><body>
+<header class="header"><div class="brand"><div class="logo">✧</div><div><h1>HandTrack Studio · Large Mesh Edition</h1><div class="sub">Webcam · hand tracking · 3D STL overlay</div></div></div><div id="badge" class="pill">● Demo mode</div></header>
+<main class="app">
+<section class="workspace"><div class="toolbar"><button id="start" class="primary">▶ Start camera</button><button id="stop" disabled>Stop camera</button><button id="demo">Demo</button><div class="spacer"></div><span class="pill live" title="The model is always centered in the video">Center locked</span><button id="reverse" aria-pressed="false" title="Turn the model 180° around its own Y axis">Reverse 180°</button><button id="freeze">Freeze pose</button><button id="capture">Save image</button></div>
+<div class="stage" id="stage"><video id="video" autoplay muted playsinline></video><canvas id="bones"></canvas><canvas id="gl"></canvas><div class="hud"><span id="tracking">Left hand • rotation</span><span id="zoomTracking">Right hand • zoom</span><span id="fps">— FPS</span></div><div id="hint" class="hint">Centered demo model rotates with an animated hand. Start camera to track your own.</div></div>
+<div class="statusline" id="status" role="status" aria-live="polite">Ready. Load an STL, then start the webcam.</div>
+<details id="lighting" class="lighting" open><summary>Surface lighting</summary>
+<div class="lighttoolbar"><label class="small" for="lightPreset">Preset</label><select id="lightPreset"><option value="detail">Detail / raking light</option><option value="studio">Studio</option><option value="soft">Soft fill</option><option value="classic">Original-style lighting</option><option value="custom">Custom</option></select><label class="check"><input type="checkbox" id="clay"> Neutral clay material</label><button id="resetLighting">Reset lighting</button></div>
+<div id="lightControls" class="lightgrid"></div><div class="small" style="margin-top:6px">For fine relief, lower the light angle and rotate its direction. Lighting stays fixed relative to the camera as your model moves.</div></details></section>
+<aside class="panel">
+<div class="section"><h2>01 / Model</h2><input id="file" type="file" accept=".stl" hidden><div id="drop" class="drop" tabindex="0" role="button"><strong>Choose or drop STL file</strong><span class="small">Binary and ASCII · auto-simplify over 1 million triangles</span></div><div class="modelinfo" id="modelinfo">Demo torus · built-in 3D mesh</div>
+<div class="row"><label class="small" for="meshQuality">Preview detail</label><select id="meshQuality"><option value="auto">Auto (over 1M → 750k)</option><option value="detail">High detail (≤1M)</option><option value="balanced">Balanced (≤500k)</option><option value="fast">Fast (≤250k)</option></select></div>
+<div class="row"><button id="rebuildPreview" disabled>Rebuild preview</button><button id="cancelLoad" hidden>Cancel load</button></div>
+<div id="meshProgress" hidden style="margin-top:8px"><progress id="meshProgressBar" max="1" value="0" style="width:100%;accent-color:var(--accent)"></progress><div id="meshProgressText" class="small" aria-live="polite"></div></div>
+<div class="small" style="margin-top:5px">Large models are simplified for viewing only; the original STL is not changed.</div><div class="row"><label class="check" title="Automatically turn newly imported STL models 180° to correct the usual backwards facing"><input type="checkbox" id="autoReverse" checked> Correct facing on STL import</label></div><div class="row"><button id="resetModel">Use demo model</button><span style="flex:1"></span><label class="small" for="color">Color</label><input id="color" type="color" value="#6ae3c6"></div></div>
+<div class="section"><h2>02 / Tracking</h2><div class="row"><label for="hand">Hand controls</label><select id="hand"><option value="both">Both hands</option><option value="Left">Left: rotation only</option><option value="Right">Right: zoom only</option></select></div><div class="checks"><label class="check"><input type="checkbox" id="mirror" checked> Mirror webcam</label><label class="check"><input type="checkbox" id="skeleton" checked> Hand landmarks</label><label class="check"><input type="checkbox" id="follow" checked> Left-hand rotation</label></div><div class="control" style="margin-top:10px"><label for="smooth">Motion smoothing <output id="smoothV"></output></label><input type="range" id="smooth" min="0" max="99.5" step="0.5" value="65"><div class="small">Low: fast response · High: fluid, slower precision motion</div></div></div>
+<div class="section"><h2>03 / Magnification</h2><div id="positionControls"></div><div class="row"><button id="zoom0">0%</button><button id="zoom100">100%</button><button id="zoom300">300%</button><button id="zoom600">600%</button></div><p class="small" style="margin:6px 0 0">Left hand rotates. Right hand: spread thumb and index finger to zoom in; pinch them together to zoom out. A full pinch hides the model at 0%; spread to reveal it again.</p><div class="control" style="margin-top:9px"><label for="zoomSense">Gesture sensitivity <output id="zoomSenseV">100%</output></label><input type="range" id="zoomSense" min="25" max="200" value="100"></div><div class="control" style="margin-top:9px"><label for="zoomSmooth">Zoom smoothing <output id="zoomSmoothV">82%</output></label><input type="range" id="zoomSmooth" min="0" max="99.5" step="0.5" value="82"></div></div>
+<div class="section"><h2>04 / Orientation &amp; appearance</h2><div class="controls" id="rotationControls"></div><div class="row"><label class="check"><input type="checkbox" id="wire"> Wireframe</label><button id="reset" style="margin-left:auto">Reset alignment</button></div></div>
+</aside></main>
+<footer class="footer">Camera frames and STL geometry are processed in your browser. Internet access is required to load the MediaPipe hand tracking engine. This is an approximate visual overlay, not calibrated AR: the model does not automatically occlude behind fingers or conform to hand geometry.</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), V=$('video'), stage=$('stage'), B=$('bones'), C=$('gl');
+const config=[['scale','Scale',0,600,130,'%'],['rotX','Rotate X',-180,180,0,'°'],['rotY','Rotate Y',-180,180,0,'°'],['rotZ','Rotate Z',-180,180,0,'°'],['opacity','Opacity',10,100,100,'%']];
+for(const [id,label,min,max,value,suffix] of config){const el=document.createElement('div');el.className='control';el.innerHTML='<label for="'+id+'">'+label+' <output id="'+id+'V"></output></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" value="'+value+'">';$(id.startsWith('rot')||id==='opacity'?'rotationControls':'positionControls').appendChild(el);const update=()=>$(id+'V').value=$(id).value+suffix;$(id).addEventListener('input',update);update()}
+$('smooth').addEventListener('input',()=>$('smoothV').value=$('smooth').value+'%');$('smooth').dispatchEvent(new Event('input'));
+const number=id=>+$(id).value, checked=id=>$(id).checked;
+$('zoomSense').addEventListener('input',()=>$('zoomSenseV').value=$('zoomSense').value+'%');
+$('zoomSmooth').addEventListener('input',()=>$('zoomSmoothV').value=$('zoomSmooth').value+'%');
+function setZoom(value){$('scale').value=Math.max(0,Math.min(600,value));$('scale').dispatchEvent(new Event('input'))}
+for(const value of [0,100,300,600])$('zoom'+value).onclick=()=>{setZoom(value);info('Magnification set to '+value+'%.')};
+// Camera-space lighting. Azimuth is counterclockwise from screen right;
+// elevation is measured up from the image plane toward the viewer.
+const lightConfig=[
+ ['lightAz','Light direction',-180,180,135,'°'],
+ ['lightEl','Light angle',5,90,25,'°'],
+ ['lightKey','Key brightness',0,150,110,'%'],
+ ['lightAmbient','Ambient light',0,80,22,'%'],
+ ['lightFill','Fill light',0,100,18,'%'],
+ ['lightContrast','Contrast',60,180,125,'%'],
+ ['lightSpec','Highlight strength',0,100,26,'%'],
+ ['lightShine','Highlight sharpness',8,80,30,'']
+];
+const lightPresets={
+ detail:[135,25,110,22,18,125,26,30],
+ studio:[125,50,86,30,28,105,36,24],
+ soft:[110,65,68,45,42,90,12,12],
+ classic:[118,53,63,37,0,100,0,30]
+};
+for(const [id,label,min,max,value,suffix] of lightConfig){
+ const el=document.createElement('div');el.className='control';el.innerHTML='<label for="'+id+'">'+label+' <output id="'+id+'V"></output></label><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" value="'+value+'">';
+ $('lightControls').appendChild(el);
+ const update=()=>{$(id+'V').value=$(id).value+suffix};$(id).addEventListener('input',()=>{update();$('lightPreset').value='custom'});update();
+}
+function applyLightingPreset(name){const values=lightPresets[name];if(!values)return;lightConfig.forEach(([id,,,,,suffix],i)=>{$(id).value=values[i];$(id+'V').value=values[i]+suffix});$('lightPreset').value=name}
+$('lightPreset').onchange=()=>applyLightingPreset($('lightPreset').value);
+$('resetLighting').onclick=()=>{applyLightingPreset('detail');$('clay').checked=false};
+function lightDirection(azimuth,elevation){const a=azimuth*Math.PI/180,e=elevation*Math.PI/180;return [Math.cos(a)*Math.cos(e),Math.sin(a)*Math.cos(e),Math.sin(e)]}
+
+const add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]), mul=(a,s)=>a.map(v=>v*s), dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0), cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], mag=a=>Math.hypot(...a), unit=a=>mag(a)>1e-8?mul(a,1/mag(a)):[0,0,0], mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const identity=[[1,0,0],[0,1,0],[0,0,1]];let reversed=false,importedModel=false,centerHandState=null,rotationClock=null,zoomReference=null,zoomHandSeen=false,zoomTarget=130,zoomDisplay=130,zoomClock=null,meshDiameter=1;
+const apply=(basis,v)=>add(add(mul(basis[0],v[0]),mul(basis[1],v[1])),mul(basis[2],v[2]));
+// Time-based damping makes movement consistent across camera and display frame rates.
+function motionTau(smooth){const p=Math.max(0,Math.min(.995,smooth/100));return .034*p/(1-p+.018)}
+function motionAlpha(dt,smooth){const tau=motionTau(smooth);return tau>0?1-Math.exp(-Math.max(0,dt)/tau):1}
+function qNormalize(q){const n=Math.hypot(...q);return n>1e-10?q.map(v=>v/n):[0,0,0,1]}
+function basisQuaternion(m){
+ const a=m[0][0],b=m[1][0],c=m[2][0],d=m[0][1],e=m[1][1],f=m[2][1],g=m[0][2],h=m[1][2],i=m[2][2];
+ let q,trace=a+e+i;
+ if(trace>0){const k=2*Math.sqrt(trace+1);q=[(h-f)/k,(c-g)/k,(d-b)/k,k/4]}
+ else if(a>e&&a>i){const k=2*Math.sqrt(1+a-e-i);q=[k/4,(b+d)/k,(c+g)/k,(h-f)/k]}
+ else if(e>i){const k=2*Math.sqrt(1+e-a-i);q=[(b+d)/k,k/4,(f+h)/k,(c-g)/k]}
+ else{const k=2*Math.sqrt(1+i-a-e);q=[(c+g)/k,(f+h)/k,k/4,(d-b)/k]}
+ return qNormalize(q);
+}
+function quaternionBasis(q){
+ const [x,y,z,w]=qNormalize(q);
+ return [[1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w)],
+ [2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w)],
+ [2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y)]];
+}
+function slerpRotation(a,b,t){
+ let cosine=a.reduce((sum,v,i)=>sum+v*b[i],0);
+ if(cosine<0){b=b.map(v=>-v);cosine=-cosine}
+ cosine=Math.max(-1,Math.min(1,cosine));
+ if(cosine>.9995)return qNormalize(a.map((v,i)=>v+(b[i]-v)*t));
+ const angle=Math.acos(cosine),den=Math.sin(angle),u=Math.sin((1-t)*angle)/den,v=Math.sin(t*angle)/den;
+ return qNormalize(a.map((x,i)=>u*x+v*b[i]));
+}
+function euler(v){let a=number('rotX')*Math.PI/180,b=number('rotY')*Math.PI/180,c=number('rotZ')*Math.PI/180;let [x,y,z]=v;if(reversed){x=-x;z=-z}[y,z]=[y*Math.cos(a)-z*Math.sin(a),y*Math.sin(a)+z*Math.cos(a)];[x,z]=[x*Math.cos(b)+z*Math.sin(b),-x*Math.sin(b)+z*Math.cos(b)];return [x*Math.cos(c)-y*Math.sin(c),x*Math.sin(c)+y*Math.cos(c),z]}
+function info(message,error=false){$('status').textContent=message;$('status').classList.toggle('error',error)}
+const gl=C.getContext('webgl',{alpha:true,antialias:true,preserveDrawingBuffer:true});
+let program, buffer, wireBuffer, vertexCount=0, wireCount=0, uniforms={}, meshInfo='';
+function initGL(){if(!gl){info('WebGL is unavailable. Enable hardware acceleration in your browser.',true);return false}
+const vert='attribute vec3 pos;attribute vec3 nor;uniform mat3 orient;uniform vec3 center;uniform vec2 resolution;uniform float size;varying vec3 normal;void main(){vec3 p=orient*pos*size+center;gl_Position=vec4(p.x/(resolution.x*.5),p.y/(resolution.y*.5),-p.z/max(3000.0,size*1.1),1.);normal=orient*nor;}';
+const frag=`precision mediump float;
+uniform vec3 color;
+uniform float opacity;
+uniform vec3 keyDir;
+uniform float keyPower;
+uniform float ambientPower;
+uniform float fillPower;
+uniform float contrastPower;
+uniform float specPower;
+uniform float shine;
+uniform float wireMode;
+varying vec3 normal;
+void main(){
+ if(wireMode>0.5){gl_FragColor=vec4(color,opacity);return;}
+ vec3 n=normalize(normal+vec3(0.0,0.0,0.00001));
+ // Light both visible sides so open or reverse-wound STLs remain legible.
+ if(!gl_FrontFacing)n=-n;
+ vec3 viewDir=vec3(0.0,0.0,1.0);
+ vec3 fillDir=normalize(vec3(-keyDir.x,-keyDir.y,0.8));
+ float keyDiffuse=max(0.0,dot(n,keyDir));
+ float fillDiffuse=max(0.0,dot(n,fillDir));
+ float lighting=ambientPower+keyPower*keyDiffuse+fillPower*fillDiffuse;
+ // Adjustable contrast emphasizes differences between neighboring surface slopes.
+ float shade=clamp((lighting-0.5)*contrastPower+0.5,0.045,2.5);
+ vec3 halfway=normalize(keyDir+viewDir);
+ float spec=pow(max(0.0,dot(n,halfway)),shine)*specPower*keyDiffuse*keyPower;
+ // A gentle edge light, tied to fill strength, helps distinguish silhouettes.
+ float rim=fillPower*0.3*pow(1.0-clamp(dot(n,viewDir),0.0,1.0),2.0);
+ vec3 diffuse=color*shade;
+ vec3 highlight=vec3(0.94,0.97,1.0)*(spec+rim);
+ // A smooth highlight shoulder avoids white clipping that can hide fine relief.
+ vec3 lit=diffuse+highlight;
+ float peak=max(lit.r,max(lit.g,lit.b));
+ if(peak>0.82){float rolled=0.82+0.18*(1.0-exp(-(peak-0.82)/0.18));lit*=rolled/peak;}
+ gl_FragColor=vec4(clamp(lit,0.0,1.0),opacity);
+}`;
+function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+program=gl.createProgram();gl.attachShader(program,shader(gl.VERTEX_SHADER,vert));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,frag));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);for(let k of ['orient','center','resolution','size','color','opacity','keyDir','keyPower','ambientPower','fillPower','contrastPower','specPower','shine','wireMode'])uniforms[k]=gl.getUniformLocation(program,k);buffer=gl.createBuffer();wireBuffer=gl.createBuffer();gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);return true}
+function setMesh(verts,label){if(verts.length<9||verts.length%9)throw Error('No valid STL triangles found.');let lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let i=0;i<verts.length;i++){let v=verts[i],k=i%3;if(!Number.isFinite(v))throw Error('The mesh contains invalid coordinates.');lo[k]=Math.min(lo[k],v);hi[k]=Math.max(hi[k],v)}let center=mul(add(lo,hi),.5),size=Math.max(...sub(hi,lo));if(!(size>0&&Number.isFinite(size)))throw Error('The STL has invalid dimensions.');const diameter=mag(sub(hi,lo))/size;let triangles=verts.length/9;let data=new Float32Array(triangles*18),wire=new Float32Array(triangles*36);let w=0,d=0;for(let i=0;i<verts.length;i+=9){let p=[0,3,6].map(j=>[0,1,2].map(k=>(verts[i+j+k]-center[k])/size));let n=unit(cross(sub(p[1],p[0]),sub(p[2],p[0])));for(let j=0;j<3;j++){data.set(p[j],d);data.set(n,d+3);d+=6}for(let j of [0,1,1,2,2,0]){wire.set(p[j],w);wire.set(n,w+3);w+=6}}if(gl&&program){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,wireBuffer);gl.bufferData(gl.ARRAY_BUFFER,wire,gl.STATIC_DRAW)}vertexCount=triangles*3;wireCount=triangles*6;meshDiameter=diameter;meshInfo=label+' · '+triangles.toLocaleString()+' triangles';$('modelinfo').textContent=meshInfo}
+function demoMesh(){let v=[],N=48,M=16;function p(i,j){let a=2*Math.PI*i/N,b=2*Math.PI*j/M,r=.36+.14*Math.cos(b);return [r*Math.cos(a),r*Math.sin(a),.14*Math.sin(b)]}for(let i=0;i<N;i++)for(let j=0;j<M;j++){let a=p(i,j),b=p(i+1,j),c=p(i+1,j+1),d=p(i,j+1);v.push(...a,...b,...c,...a,...c,...d)}setMesh(v,'Demo torus')}
+// This function is serialized into an inline Web Worker; source files are read in
+// chunks and never modified. No dependency or network request is required.
+function stlPreviewWorker(){
+ const CHUNK=4*1024*1024, BATCH=65536, ABORT={};
+ const send=(label,fraction)=>self.postMessage({kind:'progress',label,fraction:Math.max(0,Math.min(1,fraction))});
+ async function format(file){
+  if(file.size<15)throw Error('STL file is empty or invalid.');
+  const head=await file.slice(0,84).arrayBuffer();
+  if(head.byteLength===84){
+   const n=new DataView(head).getUint32(80,true),expected=84+50*n;
+   if(n>0&&file.size>=expected&&file.size-expected<=1024)return {binary:true,n};
+  }
+  return {binary:false};
+ }
+ async function walk(file,fmt,visit,label){
+  let n=0;
+  if(fmt.binary){
+   for(let i=0;i<fmt.n;i+=BATCH){
+    const count=Math.min(BATCH,fmt.n-i),a=await file.slice(84+i*50,84+(i+count)*50).arrayBuffer(),v=new DataView(a);
+    for(let j=0;j<count;j++){
+     const k=j*50+12;
+     visit(v.getFloat32(k,true),v.getFloat32(k+4,true),v.getFloat32(k+8,true),v.getFloat32(k+12,true),v.getFloat32(k+16,true),v.getFloat32(k+20,true),v.getFloat32(k+24,true),v.getFloat32(k+28,true),v.getFloat32(k+32,true));n++;
+    }
+    send(label,(i+count)/fmt.n);
+   }
+  }else{
+   const decoder=new TextDecoder(),rx=/\bvertex\s+([-+\d.eE]+)\s+([-+\d.eE]+)\s+([-+\d.eE]+)/gi;
+   let carry='', values=new Float64Array(9),k=0;
+   for(let i=0;i<file.size;i+=CHUNK){
+    const end=Math.min(file.size,i+CHUNK),last=end===file.size;
+    const source=carry+decoder.decode(await file.slice(i,end).arrayBuffer(),{stream:!last});
+    const cutoff=last?source.length:Math.max(0,source.length-512);let consumed=0;
+    rx.lastIndex=0;let m;
+    while((m=rx.exec(source))){
+     if(m.index>=cutoff)break;
+     if(!last&&rx.lastIndex>=source.length)break;
+     consumed=rx.lastIndex;values[k++]=+m[1];values[k++]=+m[2];values[k++]=+m[3];
+     if(k===9){visit(...values);n++;k=0}
+    }
+    carry=last?'':source.slice(Math.max(cutoff,consumed));
+    send(label,end/file.size);
+   }
+   if(k)throw Error('Incomplete triangle in ASCII STL.');
+  }
+  if(!n)throw Error('No valid STL triangles found.');
+  return n;
+ }
+ async function scan(file,fmt){
+  const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+  const count=await walk(file,fmt,(...v)=>{
+   for(let j=0;j<9;j++){const x=v[j],k=j%3;if(!Number.isFinite(x))throw Error('Invalid coordinate in STL.');if(x<lo[k])lo[k]=x;if(x>hi[k])hi[k]=x;}
+  },'Scanning original mesh');
+  const center=lo.map((v,i)=>v+(hi[i]-v)*.5),size=Math.max(...hi.map((v,i)=>v-lo[i]));
+  if(!(size>0&&Number.isFinite(size)))throw Error('Invalid or zero-sized STL.');
+  return {count,lo,hi,center,size,diameter:Math.hypot(...hi.map((v,i)=>(v-lo[i])/size))};
+ }
+ function renderBuilder(n,bounds){
+  const data=new Float32Array(n*18),wire=new Float32Array(n*36),{center,size}=bounds;
+  let count=0;
+  function add(ax,ay,az,bx,by,bz,cx,cy,cz){
+   ax=(ax-center[0])/size;ay=(ay-center[1])/size;az=(az-center[2])/size;
+   bx=(bx-center[0])/size;by=(by-center[1])/size;bz=(bz-center[2])/size;
+   cx=(cx-center[0])/size;cy=(cy-center[1])/size;cz=(cz-center[2])/size;
+   const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
+   let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+   const length=Math.hypot(nx,ny,nz);if(!(length>1e-18))return;
+   nx/=length;ny/=length;nz/=length;
+   const a=count*18,w=count*36;
+   data[a]=ax;data[a+1]=ay;data[a+2]=az;data[a+3]=nx;data[a+4]=ny;data[a+5]=nz;
+   data[a+6]=bx;data[a+7]=by;data[a+8]=bz;data[a+9]=nx;data[a+10]=ny;data[a+11]=nz;
+   data[a+12]=cx;data[a+13]=cy;data[a+14]=cz;data[a+15]=nx;data[a+16]=ny;data[a+17]=nz;
+   for(let k=0;k<6;k++){const j=a+[0,6,6,12,12,0][k];wire.set(data.subarray(j,j+6),w+k*6)}
+   count++;
+  }
+  return {add,finish:()=>({count,data:data.subarray(0,count*18),wire:wire.subarray(0,count*36)})};
+ }
+ // Spatial vertex clustering: all occurrences in a grid cell share a
+ // representative vertex (centroid); discard collapsed and duplicate faces.
+ // Retry at lower resolution if the preview exceeds the chosen budget.
+ async function cluster(file,fmt,bounds,target,grid,attempt){
+  const cap=target*2+64,cellIds=new Map(),sums=new Float64Array(cap*3),counts=new Uint32Array(cap),faces=new Uint32Array(target*3);
+  let slots=1;while(slots<target*2)slots*=2;const table=new Uint32Array(slots),mask=slots-1;
+  const {lo,size}=bounds,mult=grid/size;
+  let cells=0,n=0;
+  function id(x,y,z){
+   const ix=Math.min(grid-1,Math.max(0,Math.floor((x-lo[0])*mult))),iy=Math.min(grid-1,Math.max(0,Math.floor((y-lo[1])*mult))),iz=Math.min(grid-1,Math.max(0,Math.floor((z-lo[2])*mult)));
+   const key=ix+grid*(iy+grid*iz);let index=cellIds.get(key);
+   if(index===undefined){if(cells>=cap)throw ABORT;index=cells++;cellIds.set(key,index);}
+   const at=index*3;sums[at]+=x;sums[at+1]+=y;sums[at+2]+=z;counts[index]++;return index;
+  }
+  function face(ax,ay,az,bx,by,bz,cx,cy,cz){
+   const a=id(ax,ay,az),b=id(bx,by,bz),c=id(cx,cy,cz);
+   if(a===b||b===c||c===a)return;
+   const min=Math.min(a,b,c),max=Math.max(a,b,c),mid=a+b+c-min-max;
+   let hash=(Math.imul(min+1,73856093)^Math.imul(mid+1,19349663)^Math.imul(max+1,83492791))&mask;
+   while(table[hash]){
+    const j=(table[hash]-1)*3,x=faces[j],y=faces[j+1],z=faces[j+2];
+    if(Math.min(x,y,z)===min&&Math.max(x,y,z)===max&&x+y+z-min-max===mid)return;
+    hash=(hash+1)&mask;
+   }
+   if(n>=target)throw ABORT;
+   const k=n*3;faces[k]=a;faces[k+1]=b;faces[k+2]=c;table[hash]=++n;
+  }
+  try{await walk(file,fmt,face,'Simplifying mesh (pass '+attempt+')')}catch(e){if(e===ABORT)return null;throw e}
+  if(!n)return {empty:true};
+  for(let i=0;i<cells;i++){const j=i*3,inv=1/counts[i];sums[j]*=inv;sums[j+1]*=inv;sums[j+2]*=inv}
+  const builder=renderBuilder(n,bounds);send('Preparing preview geometry',0);
+  for(let i=0;i<n;i++){
+   const k=i*3,a=faces[k]*3,b=faces[k+1]*3,c=faces[k+2]*3;
+   builder.add(sums[a],sums[a+1],sums[a+2],sums[b],sums[b+1],sums[b+2],sums[c],sums[c+1],sums[c+2]);
+   if(i%65536===0)send('Preparing preview geometry',i/n);
+  }
+  return builder.finish();
+ }
+ self.onmessage=async e=>{
+  try{
+   const {file,quality}=e.data,fmt=await format(file),bounds=await scan(file,fmt);
+   const limits={auto:[1000000,750000],detail:[1000000,1000000],balanced:[500000,500000],fast:[250000,250000]};
+   const [threshold,target]=limits[quality]||limits.auto;
+   let result, simplified=bounds.count>threshold;
+   if(simplified){
+    let grid=Math.min(1024,Math.max(8,Math.round(Math.sqrt(target/3)))),attempt=0;
+    while(grid>=2&&attempt<16){
+     result=await cluster(file,fmt,bounds,target,grid,++attempt);
+     if(result&&!result.empty&&result.count>0)break;
+     if(result?.empty){throw Error('The simplified geometry collapsed at this quality. Try High detail.')}
+     result=null;if(grid===2)break;grid=Math.max(2,Math.floor(grid*.75));
+    }
+    if(!result||!result.count)throw Error('Unable to simplify this mesh within the selected preview budget. Try a higher detail setting.');
+   }else{
+    const builder=renderBuilder(bounds.count,bounds);await walk(file,fmt,builder.add,'Preparing preview geometry');result=builder.finish();
+   }
+   if(!result.count)throw Error('No non-degenerate surface triangles found.');
+   send('Uploading preview',1);
+   self.postMessage({kind:'mesh',originalCount:bounds.count,count:result.count,diameter:bounds.diameter,simplified,data:result.data,wire:result.wire},[result.data.buffer,result.wire.buffer]);
+  }catch(error){self.postMessage({kind:'error',message:error?.message||'Unable to process this STL.'})}
+ };
+}
+
+let previewWorker=null,lastSTLFile=null;
+function cancelPreview(announce=true){
+ if(previewWorker){previewWorker.terminate();previewWorker=null}
+ $('meshProgress').hidden=true;$('cancelLoad').hidden=true;$('rebuildPreview').disabled=!lastSTLFile;
+ if(announce)info('Mesh loading canceled. Previous model retained.');
+}
+function installPreview(result,name){
+ if(gl&&program){
+  // Upload transactionally: preserve the old model if the GPU cannot allocate.
+  const solid=gl.createBuffer(),wire=gl.createBuffer();
+  try{
+   if(!solid||!wire)throw Error('Insufficient graphics memory.');
+   gl.getError();
+   gl.bindBuffer(gl.ARRAY_BUFFER,solid);gl.bufferData(gl.ARRAY_BUFFER,result.data,gl.STATIC_DRAW);
+   gl.bindBuffer(gl.ARRAY_BUFFER,wire);gl.bufferData(gl.ARRAY_BUFFER,result.wire,gl.STATIC_DRAW);
+   if(gl.getError()!==gl.NO_ERROR)throw Error('Graphics memory or WebGL allocation error. Try Fast preview detail.');
+  }catch(error){if(solid)gl.deleteBuffer(solid);if(wire)gl.deleteBuffer(wire);throw error}
+  gl.deleteBuffer(buffer);gl.deleteBuffer(wireBuffer);buffer=solid;wireBuffer=wire;
+ }
+ vertexCount=result.count*3;wireCount=result.count*6;meshDiameter=result.diameter;
+ const original=result.originalCount.toLocaleString(),count=result.count.toLocaleString();
+ meshInfo=name+' · '+(result.simplified?original+' → '+count+' triangles (simplified preview)':count+' triangles');
+ $('modelinfo').textContent=meshInfo;
+}
+function loadFile(file,rebuild=false){
+ if(!file)return;
+ if(!/\.stl$/i.test(file.name)){info('Choose a .stl file.',true);return}
+ cancelPreview(false);lastSTLFile=file;
+ $('meshProgress').hidden=false;$('meshProgressBar').value=0;$('meshProgressText').textContent='Reading STL…';$('cancelLoad').hidden=false;$('rebuildPreview').disabled=true;
+ info('Preparing '+file.name+' in the background…');
+ let worker;
+ try{
+  const blob=new Blob(['('+stlPreviewWorker.toString()+')()'],{type:'text/javascript'}),url=URL.createObjectURL(blob);
+  try{worker=new Worker(url)}finally{URL.revokeObjectURL(url)}
+  previewWorker=worker;
+  worker.onmessage=e=>{
+   if(previewWorker!==worker)return;
+   const result=e.data;
+   if(result.kind==='progress'){
+    $('meshProgressBar').value=result.fraction;$('meshProgressText').textContent=result.label+' · '+Math.round(result.fraction*100)+'%';return;
+   }
+   if(result.kind==='error'){cancelPreview(false);info(result.message,true);return}
+   if(result.kind==='mesh'){
+    try{
+     installPreview(result,file.name);importedModel=true;if(!rebuild)reversed=checked('autoReverse');updateModelControls();
+     cancelPreview(false);
+     info(result.simplified?'Loaded simplified preview: '+result.originalCount.toLocaleString()+' → '+result.count.toLocaleString()+' triangles. Original STL unchanged.':'Loaded '+file.name+' · '+result.count.toLocaleString()+' triangles.');
+    }catch(err){cancelPreview(false);info('Unable to upload mesh to the graphics card: '+err.message,true)}
+   }
+  };
+  worker.onerror=e=>{if(previewWorker===worker){cancelPreview(false);info('STL processing failed. Try Balanced or Fast preview detail. '+(e.message||''),true)}};
+  worker.postMessage({file,quality:$('meshQuality').value});
+ }catch(err){cancelPreview(false);info('Could not start STL background processing: '+err.message,true)}
+}
+$('cancelLoad').onclick=()=>cancelPreview();
+$('rebuildPreview').onclick=()=>{if(lastSTLFile)loadFile(lastSTLFile,true)};
+$('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''};$('drop').onclick=()=>$('file').click();$('drop').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}};$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};$('drop').ondragleave=()=>$('drop').classList.remove('over');$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');loadFile(e.dataTransfer.files[0])};$('resetModel').onclick=()=>{cancelPreview(false);lastSTLFile=null;$('rebuildPreview').disabled=true;demoMesh();importedModel=false;reversed=false;updateModelControls();info('Demo model loaded.')};$('reset').onclick=()=>{for(let [id,,, ,value] of config){$(id).value=value;$(id).dispatchEvent(new Event('input'))}reversed=importedModel&&checked('autoReverse');updateModelControls();info('Alignment reset. Model remains centered.')};
+let mode='demo', stream=null, hands=null, loading=null, token=0, frozen=false, busy=false, current=[], smoothMap=new Map(), lastFrame=0, fps=0, sample=0, frames=0, startTime=performance.now(), W=1,H=1,dpr=1;
+const bones=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[17,0]];
+function resize(){let r=stage.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(2,devicePixelRatio||1);for(let c of [B,C]){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}if(gl)gl.viewport(0,0,C.width,C.height)}new ResizeObserver(resize).observe(stage);resize();
+function viewport(){let sw=mode==='live'&&V.videoWidth?V.videoWidth:W,sh=mode==='live'&&V.videoHeight?V.videoHeight:H,scale=Math.min(W/sw,H/sh),w=sw*scale,h=sh*scale;return {w,h,x:(W-w)/2,y:(H-h)/2}}
+function toScene(p){let r=viewport(),x=checked('mirror')?1-p.x:p.x;return [r.x+x*r.w-W/2,H/2-r.y-p.y*r.h,-p.z*r.w]}
+function handPose(item){
+ let pt=item.landmarks.map(toScene),rot=(item.rotationLandmarks||item.landmarks).map(toScene),wrist=rot[0],knuckle=mul(add(add(rot[5],rot[9]),add(rot[13],rot[17])),.25);
+ let y=unit(sub(knuckle,wrist)),x=unit(sub(rot[5],rot[17])),z=unit(cross(x,y));if(mag(z)<.5)return null;
+ x=unit(cross(y,z));if(item.label==='Left'){x=mul(x,-1);z=mul(z,-1)}
+ return {pt,label:item.label,handBasis:[x,y,z]};
+}
+// At 100%, the normalized model's longest axis is 32% of the short video dimension.
+// 600% is exactly six times that size, irrespective of the detected hand or its distance.
+function centeredMagnification(r,scale){return Math.min(r.w,r.h)*.32*scale/100}
+function makeCenteredPose(r,handState,follow,scale,manualBasis){
+ const handBasis=follow&&handState?handState.basis:identity;
+ return {center:[r.x+r.w/2-W/2,H/2-r.y-r.h/2,0],basis:manualBasis.map(v=>apply(handBasis,v)),size:centeredMagnification(r,scale)};
+}
+function updateModelControls(){
+ $('reverse').setAttribute('aria-pressed',String(reversed));$('reverse').textContent='Reverse 180°';
+}
+function resetZoomGesture(){zoomReference=null;zoomHandSeen=false}
+function writeZoomReadout(value){
+ const rounded=Math.round(value);
+ $('scale').value=rounded;$('scaleV').value=rounded+'%';
+}
+// The slider and presets are direct controls: they cancel any pending gesture
+// motion instead of waiting for the easing filter.
+$('scale').addEventListener('input',()=>{zoomTarget=zoomDisplay=number('scale');resetZoomGesture()});
+function stopZoomMotion(){zoomTarget=zoomDisplay;writeZoomReadout(zoomDisplay)}
+function easedZoom(display,target,dt,smoothing){
+ const p=Math.max(0,Math.min(.995,smoothing/100));
+ const tau=.05*p/(1-p+.055);
+ if(!tau||Math.abs(target-display)<.35)return target;
+ const next=display+(target-display)*(1-Math.exp(-Math.max(0,dt)/tau));
+ return Math.abs(target-next)<.35?target:next;
+}
+function advanceZoom(now){
+ const dt=zoomClock===null?1/60:Math.max(0,Math.min(.1,(now-zoomClock)/1000));zoomClock=now;
+ zoomDisplay=easedZoom(zoomDisplay,zoomTarget,dt,number('zoomSmooth'));
+ writeZoomReadout(zoomDisplay);
+}
+function recalibrateIfActive(){centerHandState=null;rotationClock=null;resetZoomGesture()}
+$('reverse').onclick=()=>{reversed=!reversed;updateModelControls();info(reversed?'Model facing corrected 180° about its own Y axis.':'Original STL orientation restored.')};
+try{const preference=localStorage.getItem('handtrack.autoReverse');if(preference!==null)$('autoReverse').checked=preference==='true'}catch{}
+$('autoReverse').onchange=()=>{try{localStorage.setItem('handtrack.autoReverse',String(checked('autoReverse')))}catch{}info(checked('autoReverse')?'New STL imports will have facing corrected automatically.':'New STL imports will use their original orientation.')};
+$('hand').onchange=resetZoomGesture;
+function calibratedPoses(poses,now){
+ const r=viewport(),dt=rotationClock===null?1/60:Math.max(0,Math.min(.1,(now-rotationClock)/1000));
+ rotationClock=now;
+ const active=poses.find(p=>p.label==='Left');
+ if(active&&!frozen){
+  const target=basisQuaternion(active.handBasis),q=centerHandState?.q?slerpRotation(centerHandState.q,target,motionAlpha(dt,number('smooth'))):target;
+  centerHandState={label:active.label,q,basis:quaternionBasis(q)};
+ }
+ // Continue tracking rotation even at zero zoom, but submit no model geometry.
+ if(zoomDisplay<.5)return [];
+ return [makeCenteredPose(r,centerHandState,checked('follow'),zoomDisplay,identity.map(euler))];
+}
+// Normalize thumb–index separation by palm dimensions; changing hand distance has
+// little effect. Use relative motion, so merely showing a right hand never jumps zoom.
+function pinchRatio(item){
+ const pt=item.landmarks.map(toScene);
+ const palm=(mag(sub(pt[5],pt[17]))+mag(sub(pt[0],pt[9])))*.5;
+ if(!Number.isFinite(palm)||palm<8)return null;
+ const ratio=mag(sub(pt[4],pt[8]))/palm;
+ return Number.isFinite(ratio)?Math.max(0,Math.min(1.8,ratio)):null;
+}
+function zoomStep(reference,ratio,current,sensitivity){
+ if(ratio===null||!Number.isFinite(ratio))return {reference:null,scale:current};
+ if(reference===null)return {reference:ratio,scale:current};
+ // A continuous hysteresis band ignores tiny reversals and applies only the
+ // amount beyond the noise threshold, avoiding discrete 20%-plus jumps.
+ const delta=ratio-reference,deadband=.035;
+ if(Math.abs(delta)<=deadband)return {reference,scale:current};
+ const movement=delta-Math.sign(delta)*deadband;
+ // A deliberate full closing pinch reaches the hidden endpoint even if
+ // the current zoom is high. Acquiring an already-pinched hand causes no jump.
+ const scale=ratio<=.12&&movement<0?0:Math.max(0,Math.min(600,current+movement*750*sensitivity/100));
+ return {reference:reference+movement,scale};
+}
+function updateRightZoom(items){
+ const right=$('hand').value!=='Left'&&!frozen?items.find(item=>item.label==='Right'):null;
+ if(!right){resetZoomGesture();return}
+ const ratio=pinchRatio(right);
+ zoomHandSeen=ratio!==null;
+ const result=zoomStep(zoomReference,ratio,zoomTarget,number('zoomSense'));
+ zoomReference=result.reference;zoomTarget=result.scale;
+}
+
+function zoomVisibility(scale){const t=Math.max(0,Math.min(1,scale/8));return t*t*(3-2*t)}
+function draw(poses,handPoses=poses){let ctx=B.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);if(checked('skeleton'))for(let p of handPoses){ctx.strokeStyle=p.label==='Left'?'#85a9ff':'#6ae3c6';ctx.lineWidth=2;ctx.globalAlpha=.8;for(let [a,b] of bones){ctx.beginPath();ctx.moveTo(W/2+p.pt[a][0],H/2-p.pt[a][1]);ctx.lineTo(W/2+p.pt[b][0],H/2-p.pt[b][1]);ctx.stroke()}for(let q of p.pt){ctx.beginPath();ctx.arc(W/2+q[0],H/2-q[1],3,0,Math.PI*2);ctx.fillStyle=ctx.strokeStyle;ctx.fill()}ctx.globalAlpha=1}
+if(!gl||!program)return;gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);let wire=checked('wire');gl.bindBuffer(gl.ARRAY_BUFFER,wire?wireBuffer:buffer);for(let [name,offset] of [['pos',0],['nor',12]]){let a=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,offset)}let col=$('color').value;let material=checked('clay')?[.78,.75,.70]:[1,3,5].map(i=>parseInt(col.slice(i,i+2),16)/255);gl.uniform3fv(uniforms.color,material);
+gl.uniform3fv(uniforms.keyDir,lightDirection(number('lightAz'),number('lightEl')));
+gl.uniform1f(uniforms.keyPower,number('lightKey')/100);
+gl.uniform1f(uniforms.ambientPower,number('lightAmbient')/100);
+gl.uniform1f(uniforms.fillPower,number('lightFill')/100);
+gl.uniform1f(uniforms.contrastPower,number('lightContrast')/100);
+gl.uniform1f(uniforms.specPower,number('lightSpec')/100);
+gl.uniform1f(uniforms.shine,number('lightShine'));
+gl.uniform1f(uniforms.wireMode,wire?1:0);gl.uniform2f(uniforms.resolution,W,H);gl.uniform1f(uniforms.opacity,number('opacity')/100*zoomVisibility(zoomDisplay));for(let p of poses){gl.uniformMatrix3fv(uniforms.orient,false,p.basis.flat());gl.uniform3fv(uniforms.center,p.center);gl.uniform1f(uniforms.size,p.size);gl.drawArrays(wire?gl.LINES:gl.TRIANGLES,0,wire?wireCount:vertexCount)}}
+function synthetic(t){let points=[[0,0],[.17,.15],[.29,.26],[.41,.35],[.48,.47],[.21,.49],[.24,.74],[.25,.91],[.25,1],[0,.55],[0,.82],[0,1],[0,1.13],[-.21,.51],[-.24,.76],[-.26,.94],[-.28,1.04],[-.39,.41],[-.46,.60],[-.50,.73],[-.52,.81]];let a=Math.sin(t*.7)*.45,tilt=Math.sin(t*.9)*.75,scale=Math.min(W,H)*.36;let x0=.5+Math.sin(t*.5)*.13,y0=.69+Math.cos(t*.7)*.04;return [{label:'Left',landmarks:points.map(([x,y])=>{let xx=x*Math.cos(tilt),yy=y;return {x:x0+(xx*Math.cos(a)-yy*Math.sin(a))*scale/W,y:y0-(xx*Math.sin(a)+yy*Math.cos(a))*scale/H,z:x*Math.sin(tilt)*scale/W}})}]}
+function loadTracker(){if(window.Hands)return Promise.resolve();if(loading)return loading;loading=new Promise((resolve,reject)=>{let s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js';s.crossOrigin='anonymous';let timer=setTimeout(()=>{s.remove();loading=null;reject(Error('Hand tracking download timed out. Check internet access.'))},30000);s.onload=()=>{clearTimeout(timer);if(window.Hands)resolve();else{loading=null;reject(Error('Hand tracking engine unavailable.'))}};s.onerror=()=>{clearTimeout(timer);s.remove();loading=null;reject(Error('Cannot download hand tracking engine. Check internet access or network restrictions.'))};document.head.appendChild(s)});return loading}
+function acceptResults(res,session){if(session!==token||mode!=='live'||frozen)return;let next=[],seen=new Set();for(let i=0;i<(res.multiHandLandmarks||[]).length;i++){let raw=res.multiHandLandmarks[i],h=res.multiHandedness?.[i]?.label||res.multiHandedness?.[i]?.classification?.[0]?.label;let label=h==='Left'?'Right':h==='Right'?'Left':'Unknown';let key=label;if(seen.has(key))key+=i;seen.add(key);let old=smoothMap.get(key),dt=Math.max(.001,Math.min(.25,(performance.now()-lastFrame)/1000)),tau=Math.min(.45,motionTau(number('smooth'))),k=tau>0?1-Math.exp(-dt/tau):1;let landmarks=raw.map((p,j)=>{let q=old?.[j];return q?{x:q.x+(p.x-q.x)*k,y:q.y+(p.y-q.y)*k,z:q.z+(p.z-q.z)*k}:{x:p.x,y:p.y,z:p.z}});smoothMap.set(key,landmarks);next.push({label,landmarks,rotationLandmarks:label==='Left'?raw:null})}for(let key of smoothMap.keys())if(!seen.has(key))smoothMap.delete(key);current=next;updateRightZoom(next);lastFrame=performance.now();frames++}
+async function startCamera(){if(mode==='live'||mode==='loading')return;let session=++token;mode='loading';current=[];frozen=false;recalibrateIfActive();updateButtons();info('Opening camera and loading hand tracking engine…');$('hint').textContent='Allow camera access when prompted. Tracking assets may take a moment to load.';try{if(!navigator.mediaDevices?.getUserMedia)throw Error('Camera access requires a secure browser context. Open this HTML in Chrome or Edge, or serve it from localhost.');await loadTracker();if(session!==token)return;let s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'},audio:false});if(session!==token){s.getTracks().forEach(t=>t.stop());return}stream=s;V.srcObject=s;V.style.display='block';V.classList.toggle('mirror',checked('mirror'));await V.play();if(session!==token)return;hands=new Hands({locateFile:file=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+file});hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.6,selfieMode:false});hands.onResults(r=>acceptResults(r,session));if(hands.initialize)await hands.initialize();if(session!==token)return;mode='live';lastFrame=performance.now();updateButtons();info('Camera active. Hold a hand in view. Your webcam frames are processed locally.');$('hint').textContent='Left hand rotates • right thumb–index spread zooms in, pinch zooms out.';scan(session)}catch(e){if(session===token){stopCamera('idle');info('Camera / tracking startup failed: '+e.message,true)}}}
+async function scan(session){if(session!==token||mode!=='live')return;if(!busy&&V.readyState>=2&&!frozen){busy=true;try{await hands.send({image:V})}catch(e){if(session===token){stopCamera('idle');info('Tracking failed: '+e.message,true)}return}finally{busy=false}}if(session===token&&mode==='live')requestAnimationFrame(()=>scan(session))}
+function stopCamera(to='idle'){token++;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}V.pause();V.srcObject=null;V.style.display='none';if(hands){let old=hands;hands=null;try{Promise.resolve(old.close()).catch(()=>{})}catch{}}mode=to;current=[];smoothMap.clear();frozen=false;busy=false;recalibrateIfActive();updateButtons();$('hint').textContent=to==='demo'?'Centered demo model rotates with an animated hand. Start camera to track your own.':'Camera stopped. Start it again or switch to Demo.';info(to==='demo'?'Demo mode. Try your own STL and adjust its alignment.':'Camera stopped.')}
+function updateButtons(){$('start').disabled=mode==='live'||mode==='loading';$('stop').disabled=mode!=='live'&&mode!=='loading';$('freeze').textContent=frozen?'Resume tracking':'Freeze pose';$('freeze').disabled=mode==='idle'||mode==='loading';$('badge').classList.toggle('live',mode==='live');$('badge').textContent=mode==='live'?'● Camera active':mode==='loading'?'◌ Connecting…':mode==='demo'?'● Demo mode':'○ Camera off'}
+$('start').onclick=startCamera;$('stop').onclick=()=>stopCamera();$('demo').onclick=()=>stopCamera('demo');$('mirror').onchange=()=>{V.classList.toggle('mirror',checked('mirror'));recalibrateIfActive()};$('freeze').onclick=()=>{frozen=!frozen;resetZoomGesture();if(frozen)stopZoomMotion();updateButtons();info(frozen?'Pose frozen. Change model alignment using the sliders.':'Pose tracking resumed.')};
+$('capture').onclick=()=>{try{let canvas=document.createElement('canvas');canvas.width=C.width;canvas.height=C.height;let c=canvas.getContext('2d');c.scale(dpr,dpr);c.fillStyle='#14232d';c.fillRect(0,0,W,H);if(mode==='live'&&V.readyState>=2){let r=viewport();c.save();if(checked('mirror')){c.translate(W,0);c.scale(-1,1)}c.drawImage(V,r.x,r.y,r.w,r.h);c.restore()}c.drawImage(B,0,0,W,H);c.drawImage(C,0,0,W,H);canvas.toBlob(blob=>{if(!blob){info('Could not save image.',true);return}let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='HandTrack_'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);info('Snapshot saved as PNG.')},'image/png')}catch(e){info('Snapshot failed: '+e.message,true)}};
+function animate(now){let t=(now-startTime)/1000;if(mode==='demo'&&!frozen)current=synthetic(t);if(mode==='live'&&!frozen&&now-lastFrame>1800){current=[];smoothMap.clear();resetZoomGesture()}let selected=$('hand').value,poses=current.filter(x=>selected==='both'||x.label===selected).map(handPose).filter(Boolean);advanceZoom(now);draw(calibratedPoses(poses,now),poses);if(now-sample>500){fps=mode==='live'?Math.round(frames*1000/(now-sample)):0;frames=0;sample=now;$('tracking').textContent=mode==='loading'?'Initializing camera':frozen?'Left rotation • Frozen':selected==='Right'||!checked('follow')?'Left rotation • Disabled':poses.some(p=>p.label==='Left')?'Left rotation • Active':'Left rotation • '+(centerHandState?'Last pose held':'Show left hand');
+$('zoomTracking').textContent='Right zoom • '+number('scale')+'%'+(number('scale')===0?' (hidden)':'')+(frozen?' • Frozen':selected==='Left'?' • Disabled':zoomHandSeen?' • Active':mode==='demo'?' • Camera required':' • Show right hand');$('fps').textContent=mode==='live'&&!frozen?fps+' tracking FPS':'— FPS'}requestAnimationFrame(animate)}
+try{initGL();demoMesh();updateButtons();updateModelControls();requestAnimationFrame(animate)}catch(e){info('3D renderer initialization failed: '+e.message,true)}
+window.addEventListener('pagehide',()=>{if(stream)stream.getTracks().forEach(t=>t.stop())});
+</script></body></html>
